@@ -149,7 +149,13 @@ class Companion : ApplicationContext {
     }
     protected override void ExitThreadCore(){timer.Stop();dashboard.Dispose();tray.Visible=false;viewer.Dispose();tray.Dispose();strip.Dispose();http.Dispose();base.ExitThreadCore();}
     [STAThread] static void Main(string[] args){
-        try {SetProcessDPIAware();Application.EnableVisualStyles();
+        try {
+            int previous;
+            if(args.Length==2 && args[0]=="--after" && int.TryParse(args[1],out previous)){
+                try { using(var process=Process.GetProcessById(previous)){if(!process.WaitForExit(20000))throw new Exception("Bitte WoWSnap schließen und erneut starten.");} }
+                catch(ArgumentException){ /* Previous process already exited. */ }
+            }
+            SetProcessDPIAware();Application.EnableVisualStyles();
             var path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"peer.json");
             var cfg=new JavaScriptSerializer().Deserialize<Config>(File.ReadAllText(path));
             bool first; using(var singleton=new System.Threading.Mutex(true,"Local\\WoWSnapCompanion",out first)){

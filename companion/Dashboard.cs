@@ -24,16 +24,24 @@ sealed class Dashboard : Form {
         repo.SetBounds(18,143,283,28); Controls.Add(repo);
         string source=Path.Combine(folder,"repository.txt");
         if(File.Exists(source))repo.Text=File.ReadAllText(source).Trim();
-        update.Text="Addon aktualisieren";update.SetBounds(311,141,161,32);Controls.Add(update);
+        update.Text="WoWSnap aktualisieren";update.SetBounds(311,141,161,32);Controls.Add(update);
         update.Click+=async delegate {
             string value=repo.Text.Trim();
             if(!Regex.IsMatch(value,@"\A[A-Za-z0-9-]+/[A-Za-z0-9_.-]+\z")){result.Text="Bitte das GitHub-Repository im Format Besitzer/Projekt eingeben.";return;}
             update.Enabled=false;repo.Enabled=false;result.Text="Release wird geprüft …";
             try {
                 File.WriteAllText(source,value);
-                result.Text=await Task.Run(()=>RunUpdate(value));
+                string message=await Task.Run(()=>RunUpdate(value));
+                if(message.StartsWith("RESTART ",StringComparison.Ordinal)){
+                    var version=Version.Parse(message.Substring(8));
+                    var next=Path.Combine(folder,"WoWSnap-"+version+".exe");
+                    Process.Start(next,"--after "+Process.GetCurrentProcess().Id);
+                    quit();
+                    return;
+                }
+                result.Text=message;
             } catch(Exception e){result.Text=e.Message;}
-            finally{update.Enabled=true;repo.Enabled=true;}
+            finally{if(!IsDisposed){update.Enabled=true;repo.Enabled=true;}}
         };
         result.SetBounds(18,185,453,67);Controls.Add(result);
         var hide=new Button{Text="Im Hintergrund"};hide.SetBounds(18,258,158,34);Controls.Add(hide);
@@ -47,7 +55,7 @@ sealed class Dashboard : Form {
     public void Open(){Show();WindowState=FormWindowState.Normal;Activate();}
     string RunUpdate(string repository){
         var script=Path.Combine(folder,"Update-Addon.ps1");
-        var cmd=new ProcessStartInfo("powershell.exe","-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \""+script+"\" -Repository "+repository);
+        var cmd=new ProcessStartInfo("powershell.exe","-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \""+script+"\" -Repository "+repository+" -AppVersion "+typeof(Dashboard).Assembly.GetName().Version.ToString(3));
         cmd.UseShellExecute=false;cmd.CreateNoWindow=true;cmd.RedirectStandardOutput=true;cmd.RedirectStandardError=true;
         cmd.StandardOutputEncoding=Encoding.UTF8;
         using(var p=Process.Start(cmd)){
