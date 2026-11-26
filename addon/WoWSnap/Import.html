@@ -1,0 +1,28 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>WoWSnap Bildimport</title>
+<h1>Screenshot für WoWSnap vorbereiten</h1>
+<p>Kopiere mit Windows + Umschalt + S einen Ausschnitt aus WoW und füge ihn hier mit Strg + V ein. Alternativ kannst du eine vorhandene Datei auswählen. Das Bild wird lokal auf 48 × 27 Pixel verkleinert.</p>
+<input id="file" type="file" accept="image/png,image/jpeg"><canvas id="view" width="48" height="27" style="width:384px;image-rendering:pixelated;background:black"></canvas>
+<p>Bildcode kopieren, im Spiel /wowsnap import eingeben und den Code einfügen.</p>
+<textarea id="code" readonly></textarea><button id="copy" disabled>Kopieren</button>
+<script>
+async function encode(blob) {
+  code.value = ''; copy.disabled = true;
+  const img = await createImageBitmap(blob);
+  const ctx = view.getContext('2d');
+  ctx.fillStyle = 'black'; ctx.fillRect(0,0,48,27);
+  const s = Math.min(48/img.width,27/img.height);
+  ctx.drawImage(img,(48-img.width*s)/2,(27-img.height*s)/2,img.width*s,img.height*s);
+  const pixels = ctx.getImageData(0,0,48,27).data;
+  for(let i=0;i<pixels.length;i+=4)
+    for(let c=0;c<3;c++) code.value += (pixels[i+c]>>4).toString(16);
+  img.close(); copy.disabled = false;
+};
+file.onchange = () => { if (file.files.length) encode(file.files[0]); };
+document.addEventListener('paste', event => {
+  const item = Array.from(event.clipboardData.items).find(item => item.type.startsWith('image/'));
+  if (!item) return;
+  const blob = item.getAsFile();
+  if (blob) { event.preventDefault(); encode(blob); }
+});
+copy.onclick = async () => {code.select(); try {await navigator.clipboard.writeText(code.value)} catch {document.execCommand('copy')}};
+</script>

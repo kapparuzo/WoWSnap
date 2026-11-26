@@ -1,0 +1,12 @@
+.tmp-*/
+*.exe
+*.zip
+dist/
+peer.json
+relay.json
+repository.txt
+addon-path.txt
+Incoming/
+*.tga
+*.pem
+*.key

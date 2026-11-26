@@ -1,0 +1,30 @@
+name: WoWSnap Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pakete bauen
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME
+          if ($version -notmatch '^v\d+\.\d+\.\d+$') { throw 'Tag muss vX.Y.Z entsprechen' }
+          $toc = 'addon/WoWSnap/WoWSnap.toc'
+          (Get-Content $toc) -replace '^## Version: .*',("## Version: "+$version.Substring(1)) | Set-Content $toc -Encoding utf8NoBOM
+          ./companion/Build.ps1
+          New-Item -ItemType Directory dist
+          Copy-Item addon/WoWSnap dist -Recurse
+          Copy-Item companion/WoWSnap.exe,companion/Update-Addon.ps1,companion/Install.ps1,companion/Anleitung.md dist
+          $env:GITHUB_REPOSITORY | Set-Content dist/repository.txt
+          Compress-Archive addon/WoWSnap WoWSnap-Forever.zip
+          Compress-Archive dist/* WoWSnap-Windows.zip
+      - name: Release veröffentlichen
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME WoWSnap-Forever.zip WoWSnap-Windows.zip --verify-tag --generate-notes

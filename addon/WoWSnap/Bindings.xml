@@ -1,0 +1,3 @@
+<Bindings>
+  <Binding name="WOWSNAP_OPEN" header="WOWSNAP">WoWSnap_Toggle()</Binding>
+</Bindings>

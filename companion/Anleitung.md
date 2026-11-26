@@ -1,0 +1,38 @@
+# WoWSnap für Windows und WoW Forever
+
+Beide PCs benötigen das Addon und WoWSnap.exe. Die App läuft im Infobereich. Die Aufnahmevorschau kommt von WoW. Der Eingang erscheint als durchklickbare Windows-Ebene im Addon-Rahmen. Ein Snap bleibt im Arbeitsspeicher. Die Klicks auf Öffnen und Schließen steuern die Ansicht. Das Relay verbraucht den Eingang beim Abruf. Bei Verbindungsabbruch während des Abrufs kann der Snap verloren gehen.
+
+## Auf diesem PC ausprobieren
+
+1. Lokalen Relay im Projektordner starten und das Terminal offen lassen.
+   ```powershell
+   node server/host.mjs serve "$env:LOCALAPPDATA\WoWSnap-Testgruppe"
+   ```
+2. WoWSnap über die Desktop-Verknüpfung starten. WoW Forever im randlosen Fenstermodus auf dem Hauptmonitor mit mindestens 1280 × 720 physischen Clientpixeln verwenden. Das Addon nach der Installation einmal neu laden.
+3. Auf **Snap aufnehmen** klicken und WoW im Vordergrund lassen. Die Vorschau sollte nach etwa zwei Sekunden erscheinen. WoW zeigt seine native Fotovorschau. Die Windows-App nimmt separat kurz davor das Bild für den Versand auf. Bei schwarzer oder fehlender Vorschau bitte den Snap verwerfen.
+4. Beide Spieler klicken auf **Freunde prüfen**. **Empfänger wählen** schaltet durch erreichbare Spieler mit konfigurierter App-Kennung. Der Button zeigt die aktuelle Auswahl. **Snap senden** überträgt die Aufnahme. Die App meldet den Transfer über den Windows-Infobereich.
+5. Beim Empfänger **Eingang öffnen** drücken. Das Fenster ziehen und anschließend schließen. Ein erneutes Öffnen soll den nächsten Snap oder einen leeren Eingang ergeben. Windows-Benachrichtigungen können im Spiel stummgeschaltet sein. Der Eingang lässt sich trotzdem öffnen.
+
+## Zwischen zwei Haushalten
+
+Der Host benötigt Node.js und die Dateien aus server. Beide Apps müssen denselben HTTPS-Endpunkt erreichen. Im Paket ist keine öffentliche Infrastruktur vorkonfiguriert.
+
+- Mit bestehendem HTTPS-Reverse-Proxy den gesamten Pfad der gewählten Adresse an 127.0.0.1:8765 auf dem Relay-Rechner weiterleiten.
+- Für direkten TLS-Betrieb auf dem Host WOWSNAP_CERT und WOWSNAP_KEY auf die PEM-Dateien für Zertifikatskette und Schlüssel setzen. Der Relay lauscht dann standardmäßig auf Port 8443. WOWSNAP_PORT überschreibt den Port. Adresse, Zertifikat und Netzwerkerreichbarkeit müssen zusammenpassen.
+- Entweder bei der vorbereiteten Testgruppe in den beiden persönlichen peer.json den Wert url auf die erreichbare HTTPS-Adresse setzen, oder auf dem Host eine neue Gruppe erzeugen:
+   ```powershell
+   node server/host.mjs init C:\WoWSnapGruppe https://snap.example.org 2
+   node server/host.mjs serve C:\WoWSnapGruppe
+   ```
+- Jeder Spieler erhält das allgemeine Windows-ZIP und nur seine persönliche peer.json aus player-1 bzw. player-2. relay.json bleibt beim Host. Eine Gruppe teilt sich einen Relay. Vergebene Nummern gelten nur innerhalb dieser Gruppe.
+- ZIP entpacken, persönliche peer.json neben Install.ps1 legen und aus diesem Ordner ausführen:
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1
+   ```
+  Install.ps1 akzeptiert bei abweichendem Installationsort -AddonRoot. Vor einem Update die App im Infobereich beenden. Zum Wechsel der Relay-Adresse reicht eine Änderung von url in %LOCALAPPDATA%\WoWSnap\peer.json und ein Neustart der App.
+
+## App-Fenster und Updates
+
+Beim Start erscheint das Statusfenster. **Im Hintergrund** blendet es aus. Ein Doppelklick auf das WoWSnap-Symbol im Infobereich öffnet es wieder. **Beenden** schließt die Windows-App.
+
+**Addon aktualisieren** verwendet das neueste stabile GitHub-Release aus dem angezeigten öffentlichen Repository. Beim ersten Start aus einem Release ist die Quelle vorausgefüllt. Die App aktualisiert die Addon-Dateien und behält die persönliche Peer.lua. Für neue Versionen erstellt der Projektbetreiber einen Git-Tag im Format vX.Y.Z und pusht ihn. Der Workflow veröffentlicht das Addon und das Windows-Paket als Release-Downloads. Neue Spieler installieren das Windows-Paket einmal mit ihrer persönlichen peer.json.
