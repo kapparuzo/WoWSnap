@@ -46,6 +46,8 @@ sealed class Dashboard : Form {
         result.SetBounds(18,185,453,67);Controls.Add(result);
         var hide=new Button{Text="Im Hintergrund"};hide.SetBounds(18,258,158,34);Controls.Add(hide);
         hide.Click+=delegate{Hide();};
+        var invite=new Button{Text="Freund einladen"};invite.SetBounds(183,258,164,34);Controls.Add(invite);
+        invite.Click+=delegate{SetupWindow.Invite(this);};
         var exit=new Button{Text="Beenden"};exit.SetBounds(356,258,116,34);Controls.Add(exit);
         exit.Click+=delegate{quit();};
         FormClosing+=delegate(object sender,FormClosingEventArgs e){if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};

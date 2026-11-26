@@ -157,6 +157,10 @@ class Companion : ApplicationContext {
             }
             SetProcessDPIAware();Application.EnableVisualStyles();
             var path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"peer.json");
+            if(!String.Equals(AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar),SetupWindow.LocalApp,StringComparison.OrdinalIgnoreCase)||!File.Exists(path)){
+                using(var setup=new SetupWindow())setup.ShowDialog();
+                return;
+            }
             var cfg=new JavaScriptSerializer().Deserialize<Config>(File.ReadAllText(path));
             bool first; using(var singleton=new System.Threading.Mutex(true,"Local\\WoWSnapCompanion",out first)){
                 if(!first)return; Application.Run(new Companion(cfg));

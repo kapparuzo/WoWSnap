@@ -2,6 +2,13 @@
 
 Beide PCs benötigen das Addon und WoWSnap.exe. Die App läuft im Infobereich. Die Aufnahmevorschau kommt von WoW. Der Eingang erscheint als durchklickbare Windows-Ebene im Addon-Rahmen. Ein Snap bleibt im Arbeitsspeicher. Die Klicks auf Öffnen und Schließen steuern die Ansicht. Das Relay verbraucht den Eingang beim Abruf. Bei Verbindungsabbruch während des Abrufs kann der Snap verloren gehen.
 
+## Als eingeladener Spieler installieren
+
+1. **WoWSnap.exe** von der [Release-Seite](https://github.com/kapparuzo/WoWSnap/releases/latest) herunterladen und starten.
+2. Die persönliche Einladung aus der Nachricht deines Freundes einfügen. WoWSnap erkennt den Standardordner von Forever. Bei einem anderen Installationsort auf **Auswählen** klicken.
+3. **Installieren** anklicken. Die App richtet das Addon, den Relay-Zugang, die Updatequelle und die Desktop-Verknüpfung ein und startet WoWSnap. Bei bereits laufendem WoW einmal im Spiel `/reload` eingeben.
+
+Der Host wählt in seiner installierten App **Freund einladen** und den für den Freund provisionierten Spielerzugang. Die Einladung enthält dessen persönlichen Zugangsschlüssel und gehört in eine private Nachricht. Voraussetzung für Spieler in verschiedenen Haushalten ist ein erreichbarer HTTPS-Relay. Der Abschnitt zum Hosting weiter unten beschreibt die einmalige Einrichtung.
 ## Auf diesem PC ausprobieren
 
 1. Lokalen Relay im Projektordner starten und das Terminal offen lassen.
