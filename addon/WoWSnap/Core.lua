@@ -1,4 +1,5 @@
 local _, bridge = ...
+local updateView = function() end
 local prefix = "WoWSnap1"
 local photo = C_PhotoSharing
 local events = CreateFrame("Frame")
@@ -27,12 +28,13 @@ local imported = window:CreateTexture(nil, "ARTWORK")
 imported:SetPoint("TOP", 0, -35)
 imported:SetSize(510, 255)
 imported:Hide()
-local grid, edit, outgoing, captured, reading
+local grid, edit, outgoing, captured, reading, upload
 local function clearPreview()
     if grid then grid:Hide() end
     if edit then edit:Hide() end
     reading = false
     captured = false
+    upload = nil
     bridge.stop()
     outgoing = nil
     imported:Hide()
@@ -54,6 +56,7 @@ local function button(text, x, action)
     b:SetPoint("BOTTOM", x, 15)
     b:SetText(text)
     b:SetScript("OnClick", action)
+    return b
 end
 
 local area=CreateFrame("Frame",nil,window)
@@ -75,8 +78,9 @@ local function finish(message)
     pending = nil
     status:SetText(message)
     window:Show()
+    updateView()
 end
-button("Snap aufnehmen", -165, function()
+local captureButton = button("Snap aufnehmen", -165, function()
     if pending then return end
     sequence = sequence + 1
     local shot = sequence
@@ -116,6 +120,7 @@ button("Snap aufnehmen", -165, function()
 end)
 
 local known, reachable, scan = {}, {}, 0
+local routes, lastSeen, routeSeen = {}, {}, {}
 local function listContacts()
     local contacts = {}
     for i = 1, C_FriendList.GetNumFriends() do
@@ -242,13 +247,19 @@ end
 
 window:HookScript("OnHide",function() grid:Hide() edit:Hide() outgoing=nil end)
 local lastScan = -100
+local scanning = false
 local function refresh()
-    if GetTime() - lastScan < 5 then return end
+    if scanning or GetTime() - lastScan < 5 then return end
     lastScan = GetTime()
     scan = scan + 1
     local generation = scan
-    known, reachable = listContacts(), {}
-    friends:SetText("Suche erreichbare Freunde …")
+    known = listContacts()
+    for key in pairs(reachable) do
+        if not known[key] or (lastSeen[key] or 0) < GetTime() - 45 then
+            reachable[key], routes[key], lastSeen[key], routeSeen[key] = nil, nil, nil, nil
+        end
+    end
+    scanning = true
     local n = 0
     for key in pairs(known) do
         local peer = key
@@ -258,65 +269,204 @@ local function refresh()
         n = n + 1
     end
     C_Timer.After(n * 0.4 + 4, function()
-        if scan == generation and not next(reachable) then friends:SetText("Keine Freunde mit WoWSnap erreichbar.") end
-    end)
-end
-local routes, selected, openSequence = {}, nil, 0
-window:HookScript("OnHide",function() reading=false captured=false bridge.stop() end)
-if WoWSnapRelayPeer then
-    local function control(text,x,onClick)
-        local b=CreateFrame("Button",nil,window,"UIPanelButtonTemplate")
-        b:SetSize(155,24)
-        b:SetPoint("BOTTOM",x,48)
-        b:SetText(text)
-        b:SetScript("OnClick",onClick)
-        return b
-    end
-    control("Empfänger wählen",-165,function(self)
-        local keys={}
-        for key in pairs(reachable) do if routes[key] then keys[#keys+1]=key end end
-        table.sort(keys)
-        if #keys==0 then selected=nil self:SetText("Empfänger wählen") refresh() return end
-        local index=1
-        for i,key in ipairs(keys) do if key==selected then index=i%#keys+1 break end end
-        selected=keys[index]
-        self:SetText(reachable[selected])
-    end)
-    control("Snap senden",0,function()
-        if not captured or not selected or not reachable[selected] or not routes[selected] then
-            status:SetText("Erst aufnehmen, Freunde prüfen und Empfänger wählen.")
-            return
+        if scan ~= generation then return end
+        scanning = false
+        for key in pairs(reachable) do
+            if (lastSeen[key] or 0) < lastScan then
+                reachable[key], routes[key], lastSeen[key], routeSeen[key] = nil, nil, nil, nil
+            end
         end
-        local sentShot=sequence
-        bridge.signal(2,sequence,routes[selected])
-        status:SetText("Sendeauftrag an die Hintergrund-App übergeben.")
-        C_Timer.After(1.2,function() if captured and sequence==sentShot then bridge.stop() end end)
+        for key in pairs(routes) do
+            if (routeSeen[key] or 0) < lastScan then routes[key], routeSeen[key] = nil, nil end
+        end
+        updateView()
     end)
-    control("Eingang öffnen",165,function()
-        if pending then return end
-        clearPreview()
-        openSequence=(openSequence+1)%256
-        reading=true
-        bridge.signal(3,openSequence,0,area)
-        status:SetText("Posteingang – zum Beenden Fenster schließen.")
-    end)
-    area:SetScript("OnUpdate",function()
-        if reading then bridge.signal(3,openSequence,0,area) end
-    end)
+    updateView()
 end
-button("Freunde prüfen", 0, refresh)
-button("Verwerfen", 165, function()
+
+local selected, openSequence
+local picker
+local openInbox
+local function goHome()
+    if pending then return end
     clearPreview()
     status:SetText("Bereit zur Aufnahme")
+    updateView()
+end
+window:HookScript("OnHide", function()
+    reading = false
+    captured = false
+    upload = nil
+    bridge.stop()
+    if picker then picker:Hide() end
 end)
+
+if WoWSnapRelayPeer then
+    local uploadArea = CreateFrame("Frame", nil, window)
+    uploadArea:SetSize(464, 32)
+    uploadArea:SetPoint("TOP", 0, -310)
+    openSequence = math.floor(GetTime() * 10) % 256
+    openInbox = function(mode)
+        if pending then return end
+        clearPreview()
+        openSequence = (openSequence + 1) % 256
+        reading = mode
+        status:SetText(mode == 5 and "Snap auswählen" or "Nächster Snap")
+        window:Show()
+        bridge.signal(reading, openSequence, 0, area)
+        updateView()
+    end
+    local opening = button("Posteingang", 165, function()
+        openInbox(5)
+    end)
+    local back = button("Zurück", -165, goHome)
+    local choose
+    local function currentRecipient()
+        local key = selected
+        if type(key) == "string" and reachable[key] and routes[key] then return key end
+        local recent = WoWSnapPreferences and WoWSnapPreferences.recent
+        if type(recent) == "string" and reachable[recent] and routes[recent] then return recent end
+    end
+    local submit = button("Senden", 165, function()
+        local key = currentRecipient()
+        if not captured or upload or not key then return end
+        picker:Hide()
+        WoWSnapPreferences = WoWSnapPreferences or {}
+        WoWSnapPreferences.recent = key
+        local request = { sequence = sequence, peer = routes[key] }
+        upload = request
+        bridge.signal(2, request.sequence, request.peer, uploadArea)
+        status:SetText("Versand wird gestartet …")
+        updateView()
+        C_Timer.After(14, function()
+            if upload ~= request then return end
+            goHome()
+        end)
+    end)
+    picker = CreateFrame("Frame", nil, window, "BasicFrameTemplateWithInset")
+    picker:SetSize(240,192)
+    picker:SetPoint("BOTTOM", 0, 49)
+    picker:SetFrameLevel(window:GetFrameLevel() + 10)
+    picker.TitleText:SetText("Empfänger")
+    picker:EnableMouse(true)
+    picker:EnableMouseWheel(true)
+    picker:Hide()
+    local rows, offset = {}, 0
+    local visibleRows = 6
+    for i = 1, visibleRows do
+        local row = CreateFrame("Button", nil, picker, "UIPanelButtonTemplate")
+        row:SetSize(212, 23)
+        row:SetPoint("TOP", 0, -25 - (i - 1) * 25)
+        row:SetScript("OnClick", function(self)
+            selected = self.recipient
+            picker:Hide()
+            updateView()
+        end)
+        rows[i] = row
+    end
+    local function recipients()
+        local keys = {}
+        for key, route in pairs(routes) do
+            if route ~= WoWSnapRelayPeer and reachable[key] then keys[#keys+1] = key end
+        end
+        table.sort(keys, function(a, b)
+            if reachable[a] == reachable[b] then return a < b end
+            return reachable[a] < reachable[b]
+        end)
+        return keys
+    end
+    local function showRows()
+        local keys = recipients()
+        offset = math.max(0, math.min(offset, #keys - visibleRows))
+        for i, row in ipairs(rows) do
+            row.recipient = keys[i + offset]
+            if row.recipient then row:SetText(reachable[row.recipient]) end
+            row:SetShown(row.recipient ~= nil)
+        end
+        if #keys == 0 then picker:Hide() end
+    end
+    picker:SetScript("OnMouseWheel", function(_, delta)
+        offset = offset - delta
+        showRows()
+    end)
+    choose = button("Empfänger", 0, function()
+        if picker:IsShown() then
+            picker:Hide()
+        else
+            offset = 0
+            picker:Show()
+            showRows()
+        end
+    end)
+
+    updateView = function()
+        local reviewing = captured and not reading
+        captureButton:SetShown(not reviewing and not reading)
+        opening:SetShown(not reviewing and not reading)
+        back:SetShown(reviewing or reading)
+        back:SetText(reading and "Schließen" or "Verwerfen")
+        choose:SetShown(reviewing)
+        submit:SetShown(reviewing)
+        local recipient = currentRecipient()
+        local hasRecipients = #recipients() > 0
+        choose:SetText(recipient and reachable[recipient] or "Empfänger wählen")
+        choose:SetEnabled(hasRecipients and not upload)
+        submit:SetEnabled(recipient ~= nil and not upload)
+        if not reviewing then picker:Hide() end
+        if picker:IsShown() then showRows() end
+        if reviewing then
+            friends:SetText(not hasRecipients and (scanning and "Suche Freunde …" or "Keine erreichbaren Empfänger.") or "")
+        else
+            friends:SetText("")
+        end
+    end
+    window:HookScript("OnShow", function()
+        refresh()
+        updateView()
+    end)
+    C_Timer.NewTicker(20, function()
+        if window:IsShown() then refresh() end
+    end)
+    area:SetScript("OnUpdate", function()
+        if reading then
+            bridge.signal(reading, openSequence, 0, area)
+        elseif upload then
+            bridge.signal(2, upload.sequence, upload.peer, uploadArea)
+        end
+    end)
+else
+    button("Freunde prüfen", 0, refresh)
+    button("Verwerfen", 165, goHome)
+    updateView = function()
+        local names = {}
+        for _, name in pairs(reachable) do names[#names + 1] = name end
+        table.sort(names)
+        if #names > 0 then
+            friends:SetText("Erreichbar: " .. table.concat(names, ", "))
+        else
+            friends:SetText(scanning and "Suche erreichbare Freunde …" or "Keine Freunde mit WoWSnap erreichbar.")
+        end
+    end
+end
+
 BINDING_HEADER_WOWSNAP = "WoWSnap"
 BINDING_NAME_WOWSNAP_OPEN = "WoWSnap öffnen"
 function WoWSnap_Toggle()
     if pending then return end
-    if window:IsShown() then window:Hide() else window:Show() end
+    if window:IsShown() then
+        window:Hide()
+    else
+        goHome()
+        window:Show()
+    end
 end
 SLASH_WOWSNAP1 = "/wowsnap"
 SlashCmdList.WOWSNAP = function(command)
+    -- Mode 3 keeps the single-snap path usable with older Windows apps.
+    if command == "naechster" and openInbox then
+        openInbox(3)
+        return
+    end
     local imageId = command:match("^testbild ([0-9a-f]+)$")
     if imageId and #imageId == 32 and not pending then
         clearPreview()
@@ -389,6 +539,8 @@ events:SetScript("OnEvent", function(_, event, p, msg, channel, sender)
         local ok = pcall(previewAPI.SetScreenshotPreviewTexture, preview)
         if ok then preview:Show() captured=true end
         finish(ok and "Snap-Vorschau" or "Vorschau vom Client abgelehnt.")
+    elseif issecretvalue and (issecretvalue(p) or issecretvalue(msg) or issecretvalue(channel) or issecretvalue(sender)) then
+        return
     elseif p == prefix and type(msg) == "string" and sender then
         local bn = event == "BN_CHAT_MSG_ADDON"
         if not bn and channel ~= "WHISPER" then return end
@@ -403,13 +555,16 @@ events:SetScript("OnEvent", function(_, event, p, msg, channel, sender)
         elseif msg:match("^R%d+,%d+$") and known[key] then
             local gen,peer=msg:match("^R(%d+),(%d+)$")
             peer=tonumber(peer)
-            if tonumber(gen)==scan and peer>=1 and peer<=254 then routes[key]=peer end
+            if tonumber(gen) == scan and peer >= 1 and peer <= 254 and peer ~= WoWSnapRelayPeer then
+                routes[key], routeSeen[key] = peer, GetTime()
+                reachable[key] = known[key]
+                lastSeen[key] = GetTime()
+                updateView()
+            end
         elseif msg == "A" .. scan and known[key] then
             reachable[key] = known[key]
-            local names = {}
-            for _, name in pairs(reachable) do names[#names + 1] = name end
-            table.sort(names)
-            friends:SetText("Erreichbar: " .. table.concat(names, ", "))
+            lastSeen[key] = GetTime()
+            updateView()
         end
     end
 end)

@@ -1,0 +1,13 @@
+[Unit]
+Description=WoWSnap relay
+After=network.target
+
+[Service]
+User=wowsnap
+Group=wowsnap
+ExecStart=/usr/bin/node /opt/wowsnap/server/host.mjs serve /var/lib/wowsnap
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

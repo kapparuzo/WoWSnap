@@ -1,5 +1,7 @@
 # WoWSnap — Produktkonzept (MVP)
 
+> Historisches Konzept mit frühen technischen Versuchen. Der [bestätigte MVP-Stand](mvp-status.md) und die [Roadmap](roadmap.md) beschreiben den heutigen Stand und die nächsten Arbeiten.
+
 ## Produkt in einem Satz
 
 WoWSnap soll einen echten Screenshot der aktuellen Spielansicht in WoW Forever mit einem WoW-Freund teilen, der ihn einmal ansehen kann.

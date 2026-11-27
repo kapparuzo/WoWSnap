@@ -15,16 +15,32 @@ const request = (token, path, method = 'GET', body) => fetch(base + path, {
   method, body, headers: { authorization: token, 'content-type': 'image/jpeg' }
 });
 try {
+  const health = await fetch(base + '/healthz');
+  assert.equal(health.status, 200);
+  assert.equal(await health.text(), 'wowsnap-relay');
+  assert.equal((await fetch(base + '/inbox')).status, 401);
   assert.equal((await request(alice, '/send/bob', 'POST', image)).status, 201);
-  const [snap] = await (await request(bob, '/inbox')).json();
-  assert.equal(snap.from, 'alice');
-  const path = '/open/' + snap.id;
+  const secondImage = Buffer.concat([image, Buffer.from([0])]);
+  assert.equal((await request(alice, '/send/bob', 'POST', secondImage)).status, 201);
+  const listed = await (await request(bob, '/inbox')).json();
+  assert.equal(listed.length, 2);
+  const [first, selected] = listed;
+  assert.equal(selected.from, 'alice');
+  assert.notEqual(first.id, selected.id);
+  assert.deepEqual(await (await request(bob, '/inbox')).json(), listed);
+
+  const path = '/open/' + selected.id;
   assert.equal((await request(alice, path, 'POST')).status, 404);
   const results = await Promise.all([request(bob, path, 'POST'), request(bob, path, 'POST')]);
   assert.deepEqual(results.map(r => r.status).sort(), [200, 404]);
-  assert.deepEqual(Buffer.from(await results.find(r => r.ok).arrayBuffer()), image);
+  assert.deepEqual(Buffer.from(await results.find(r => r.ok).arrayBuffer()), secondImage);
+  assert.deepEqual(await (await request(bob, '/inbox')).json(), [first]);
+
+  const remaining = await request(bob, '/open/' + first.id, 'POST');
+  assert.equal(remaining.status, 200);
+  assert.deepEqual(Buffer.from(await remaining.arrayBuffer()), image);
   assert.deepEqual(await (await request(bob, '/inbox')).json(), []);
-  console.log('OK: ' + image.length + ' JPEG bytes, recipient only, consumed once.');
+  console.log('OK: two snaps listed without consumption, selected by ID, recipient only, consumed once.');
 } finally {
   server.close();
 }

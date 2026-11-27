@@ -1,0 +1,30 @@
+services:
+  relay:
+    image: node:22-alpine
+    command: ["node", "/relay/host.mjs", "serve", "/relay-config"]
+    user: "${WOWSNAP_UID:?Set the relay configuration owner UID}:${WOWSNAP_GID:?Set the relay configuration owner GID}"
+    environment:
+      WOWSNAP_BIND: 0.0.0.0
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 384m
+    pids_limit: 64
+    volumes:
+      - ./host.mjs:/relay/host.mjs:ro,Z
+      - ./local-relay.mjs:/relay/local-relay.mjs:ro,Z
+      - ./config:/relay-config:ro,Z
+    networks:
+      ingress:
+        aliases: [wowsnap-relay]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8765/healthz').then(async r=>{if(!r.ok || await r.text()!=='wowsnap-relay')process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+networks:
+  ingress:
+    external: true
+    name: ${WOWSNAP_INGRESS_NETWORK:?Set the existing connector network}

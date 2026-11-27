@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { createServer as createSecureServer } from 'node:https';
 import { randomUUID } from 'node:crypto';
 
-// Two provisioned peers for the loopback experiment. All images live in RAM.
+// Each provisioned peer has its own in-memory inbox.
 export function createRelay(peers, tls) {
   const inboxes = new Map([...peers.values()].map(id => [id, new Map()]));
   const handler = async (req, res) => {
@@ -10,6 +10,9 @@ export function createRelay(peers, tls) {
       res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
       res.end(body);
     };
+    if (req.method === 'GET' && req.url === '/healthz') {
+      return reply(200, 'wowsnap-relay');
+    }
     const user = peers.get(req.headers.authorization);
     if (!user) return reply(401);
     const inbox = inboxes.get(user);

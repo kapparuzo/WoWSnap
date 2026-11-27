@@ -15,21 +15,25 @@ sealed class SetupWindow : Form {
     static readonly string[] addonFiles={"Bindings.xml","Bridge.lua","Core.lua","Import.html","Peer.lua","WoWSnap.toc"};
     readonly TextBox invite=new TextBox{UseSystemPasswordChar=true};
     readonly TextBox root=new TextBox{ReadOnly=true};
-    readonly Label status=new Label();
+    readonly Label status=new Label{AccessibleName="Installationsstatus"};
     readonly Button install=new Button{Text="Installieren"};
     bool busy;
     internal SetupWindow(){
-        Text="WoWSnap installieren"; Font=new Font("Segoe UI",10); ClientSize=new Size(515,262);
+        Text="WoWSnap installieren"; Font=new Font("Segoe UI",10); ClientSize=new Size(515,282);
+        BackColor=Color.FromArgb(23,20,29); ForeColor=Color.FromArgb(250,241,246);
         FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
-        LabelAt("Persönliche Einladung einfügen",16);invite.SetBounds(18,42,478,28);Controls.Add(invite);
-        LabelAt("WoW Forever · AddOns-Ordner",86);root.SetBounds(18,112,379,28);Controls.Add(root);
+        LabelAt("Persönliche Einladung",16);
+        invite.AccessibleName="Persönliche Einladung"; invite.SetBounds(18,42,478,28);Controls.Add(invite);
+        LabelAt("WoW Forever · AddOns-Ordner",86);
+        root.AccessibleName="WoW Forever AddOns-Ordner"; root.SetBounds(18,112,379,28);Controls.Add(root);
         var browse=new Button{Text="Auswählen"};browse.SetBounds(401,110,96,30);Controls.Add(browse);
         browse.Click+=delegate {using(var picker=new FolderBrowserDialog{Description="Interface\\AddOns deiner Forever-Installation auswählen"}){if(picker.ShowDialog()==DialogResult.OK)root.Text=picker.SelectedPath;}};
         string standard=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),"World of Warcraft","_forever_","Interface","AddOns");
         string saved=Path.Combine(LocalApp,"addon-path.txt");
         root.Text=File.Exists(saved)?Path.GetDirectoryName(File.ReadAllText(saved).Trim()):standard;
-        status.SetBounds(18,152,477,60);Controls.Add(status);
-        install.SetBounds(362,214,134,34);Controls.Add(install);AcceptButton=install;
+        status.SetBounds(18,152,477,75);Controls.Add(status);
+        install.SetBounds(362,232,134,34);
+        install.FlatStyle=FlatStyle.Flat; install.BackColor=Color.FromArgb(255,169,207); install.ForeColor=BackColor;Controls.Add(install);AcceptButton=install;
         install.Click+=async delegate {
             if(busy)return;
             try{
@@ -37,11 +41,17 @@ sealed class SetupWindow : Form {
                 string dest=root.Text;
                 if(!Directory.Exists(dest)||!String.Equals(Path.GetFileName(dest),"AddOns",StringComparison.OrdinalIgnoreCase))
                     throw new Exception("Bitte den vorhandenen Interface\\AddOns-Ordner auswählen.");
-                busy=true;install.Enabled=false;status.Text="WoWSnap wird installiert …";
+                busy=true;
+                install.Enabled=false;
+                browse.Enabled=false;
+                invite.Enabled=false;
+                status.Text="Einladung und Serververbindung werden geprüft …";
+                await Dashboard.VerifyRelayAccess(Dashboard.ParseRelayAddress(cfg.url),cfg.token);
+                status.Text="WoWSnap wird installiert …";
                 await Task.Run(()=>Install(cfg,dest));
                 MessageBox.Show("Installiert. Falls WoW läuft, einmal /reload eingeben.","WoWSnap");
                 Process.Start(Path.Combine(LocalApp,"WoWSnap.exe"));DialogResult=DialogResult.OK;
-            }catch(Exception e){status.Text=e.Message;}finally{busy=false;install.Enabled=true;}
+            }catch(Exception e){status.Text=e.Message;}finally{busy=false;install.Enabled=true;browse.Enabled=true;invite.Enabled=true;}
         };
         FormClosing+=delegate(object sender,FormClosingEventArgs e){if(busy && DialogResult!=DialogResult.OK)e.Cancel=true;};
     }
@@ -64,7 +74,7 @@ sealed class SetupWindow : Form {
         try{
             using(var picker=new OpenFileDialog{Title="Persönlichen Zugang des Freundes wählen",Filter="Spielerzugang (peer.json)|peer.json"}){
                 string group=Path.Combine(Path.GetDirectoryName(LocalApp),"WoWSnap-Testgruppe");
-                                if(Directory.Exists(group)){
+                if(Directory.Exists(group)){
                     picker.InitialDirectory=group;
                     string second=Path.Combine(group,"player-2","peer.json");
                     if(File.Exists(second))picker.FileName=second;

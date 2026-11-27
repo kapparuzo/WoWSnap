@@ -1,21 +1,23 @@
 # WoWSnap
 
-WoWSnap soll Spielern in WoW Forever ermöglichen, einen echten Screenshot ihrer aktuellen Spielansicht aufzunehmen und als einmalig ansehbares Bild mit WoW-Freunden zu teilen.
+WoWSnap teilt echte Spielaufnahmen zwischen Freunden in WoW Forever. Der Empfänger öffnet den Snap einmal im Spiel. Auf beiden PCs läuft die Windows-App, und ein selbst gehosteter Relay überträgt die Bilder.
 
-## Produktidee
+## Einstieg
 
-- **WoW-Addon:** In-Game-Aufnahme, Freunde, Snap-Eingang und einmaliges Öffnen.
-- **Kontakte:** Die WoW-Freundesliste; keine Kontoregistrierung und kein soziales Netzwerk.
-- **Server:** Nur falls nötig, selbst gehostet und ohne Benutzerkonten.
+- [Windows-App herunterladen](https://github.com/kapparuzo/WoWSnap/releases/latest). Mit einer persönlichen Einladung übernimmt **Installieren** die Einrichtung von App und Addon.
+- [Installation und Bedienung](companion/Anleitung.md)
+- [Dauerhafter Betrieb des Relay](docs/relay-hosting.md)
+- [Bestätigter MVP-Stand und bekannte Einschränkungen](docs/mvp-status.md)
+- [Arbeitspakete für die nächste Entwicklungsphase](docs/roadmap.md)
 
-## Technische Leitentscheidung
+## Entwicklung
 
-Eine Desktop-Begleit-App ist ausgeschlossen. WoW-AddOns können Screenshots auslösen, aber die gespeicherte Bilddatei nicht lesen und keine beliebigen Uploads ausführen. Das gewünschte echte Screenshot-Teilen ist daher mit AddOn-only aktuell nicht machbar. Die offene technische Entscheidung steht in [docs/product-concept.md](docs/product-concept.md).
+| Ordner | Inhalt |
+| --- | --- |
+| `addon/WoWSnap` | Lua-Addon für Forever. Aufnahme, Freundessuche, Versandsteuerung und Eingang. |
+| `companion` | Windows-App für Aufnahme, Anzeige, Einrichtung und Updates. Build mit `./companion/Build.ps1`. |
+| `server` | Node.js-Relay und lokaler Übertragungstest. Test mit `node server/test-local-transfer.mjs <JPEG-Datei>`. |
+| `tools` | Hilfswerkzeug für den früheren Texturversuch. |
+| `docs` | MVP-Befund, Roadmap und ursprüngliches Produktkonzept. |
 
-## Projektstatus
-
-Dies ist die vorbereitete Projektbasis. Das MVP-Produktkonzept und die technische Machbarkeit stehen in [docs/product-concept.md](docs/product-concept.md).
-
-## Erste Produktannahme
-
-„Einmalbild“ bedeutet: nur mit ausgewählten WoW-Freunden teilen und nach dem Öffnen unzugänglich machen. Bildschirmfotos durch Empfänger kann das AddOn nicht verhindern.
+Der GitHub-Workflow baut die Pakete bei einem Versions-Tag im Format `vX.Y.Z`. Persönliche Einladungen und Relay-Konfigurationen liegen außerhalb der Release-Pakete.
