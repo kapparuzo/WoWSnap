@@ -178,7 +178,7 @@ class Companion : ApplicationContext {
         int version=epoch;
         try {
             var items=await Inbox();
-            dashboard.Relay("Verbunden · Eingang: "+items.Length);
+            dashboard.Relay("Verbunden",items.Length);
             tray.Text="WoWSnap verbunden";
             if(ShowsInboxList(version))inboxPanel.SetItems(items);
             if(items.Length>0 && announced!=items[0].id){

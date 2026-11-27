@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -12,12 +13,14 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 sealed class Dashboard : Form {
-    static readonly Color Canvas=Color.FromArgb(23,20,29);
-    static readonly Color Surface=Color.FromArgb(43,36,50);
-    static readonly Color Ink=Color.FromArgb(250,241,246);
-    static readonly Color Muted=Color.FromArgb(210,190,205);
-    static readonly Color Accent=Color.FromArgb(255,169,207);
+    static readonly Color Canvas=Color.FromArgb(16,19,18);
+    static readonly Color Surface=Color.FromArgb(32,42,38);
+    static readonly Color Ink=Color.FromArgb(249,250,239);
+    static readonly Color Muted=Color.FromArgb(174,191,182);
+    static readonly Color Accent=Color.FromArgb(255,227,106);
+    static readonly Color Shell=Color.FromArgb(173,228,212);
     readonly Label connection=new Label();
+    readonly Label count=new Label();
     readonly Label result=new Label();
     readonly TextBox repo=new TextBox();
     readonly Button update;
@@ -32,47 +35,53 @@ sealed class Dashboard : Form {
         Font=new Font("Segoe UI",10);
         BackColor=Canvas;
         ForeColor=Ink;
-        ClientSize=new Size(514,400);
-        FormBorderStyle=FormBorderStyle.FixedSingle;
+        ClientSize=new Size(374,636);
+        FormBorderStyle=FormBorderStyle.None;
         MaximizeBox=false;
         StartPosition=FormStartPosition.CenterScreen;
 
-        LabelAt(this,"WoWSnap",24,15,285,40,22,Ink);
-        homeTab=ActionButton(this,"Übersicht",24,66,112,34,false);
-        settingsTab=ActionButton(this,"Einstellungen",143,66,137,34,false);
-        home=new Panel{Bounds=new Rectangle(24,112,466,224)};
+        LabelAt(this,"WoWSnap",32,74,302,55,29,Ink);
+        homeTab=ActionButton(this,"Übersicht",32,140,150,38,false);
+        settingsTab=ActionButton(this,"Einstellungen",192,140,150,38,false);
+        home=new Panel{Bounds=new Rectangle(32,197,310,338)};
         settings=new Panel{Bounds=home.Bounds};
         Controls.Add(home);
         Controls.Add(settings);
         homeTab.Click+=delegate{ShowSettings(false);};
         settingsTab.Click+=delegate{ShowSettings(true);};
 
-        var inbox=new Panel{BackColor=Surface,Bounds=new Rectangle(0,0,466,116)};
+        var inbox=new Panel{BackColor=Surface,Bounds=new Rectangle(0,0,310,221)};
         home.Controls.Add(inbox);
-        LabelAt(inbox,"Snap-Eingang",15,8,420,29,15,Ink);
-        connection.SetBounds(16,43,432,27);
+        LabelAt(inbox,"Snap-Eingang",18,16,274,30,15,Shell);
+        count.SetBounds(15,51,280,80);
+        count.Font=new Font("Segoe UI",51,FontStyle.Bold);
+        count.ForeColor=Accent;
+        inbox.Controls.Add(count);
+        LabelAt(inbox,"Neue Snaps",18,137,274,25,11,Ink);
+        connection.SetBounds(18,178,275,27);
         connection.AutoEllipsis=true;
-        connection.ForeColor=Accent;
+        connection.ForeColor=Muted;
+        connection.AccessibleName="Verbindungsstatus";
         inbox.Controls.Add(connection);
         Relay("Verbindung wird geprüft …");
-        LabelAt(inbox,"Snaps öffnest du im WoWSnap-Fenster in WoW.",16,76,431,25,10,Muted);
-        var invite=ActionButton(home,"Freund einladen",0,128,158,38,true);
+        LabelAt(home,"Snaps öffnest du in WoW.",0,233,308,28,10,Muted);
+        var invite=ActionButton(home,"Freund einladen",0,274,310,45,true);
         invite.Click+=delegate{SetupWindow.Invite(this);};
 
-        LabelAt(settings,"Relay-Adresse",0,0,453,24,10,Ink);
+        LabelAt(settings,"Relay-Adresse",0,0,310,25,12,Shell);
         var address=new TextBox{Text=endpoint,BackColor=Surface,ForeColor=Ink,AccessibleName="Relay-Adresse"};
-        address.SetBounds(0,28,268,29);
+        address.SetBounds(0,32,310,30);
         settings.Controls.Add(address);
-        var changeRelay=ActionButton(settings,"Relay wechseln",278,25,188,34,true);
-        LabelAt(settings,"GitHub-Repository",0,74,453,23,10,Ink);
-        repo.SetBounds(0,102,268,29);
+        var changeRelay=ActionButton(settings,"Relay wechseln",0,70,310,37,false);
+        LabelAt(settings,"GitHub-Repository",0,130,310,25,12,Shell);
+        repo.SetBounds(0,162,310,30);
         repo.BackColor=Surface;
         repo.ForeColor=Ink;
         repo.AccessibleName="GitHub-Repository";
         settings.Controls.Add(repo);
         string source=Path.Combine(folder,"repository.txt");
         if(File.Exists(source))repo.Text=File.ReadAllText(source).Trim();
-        update=ActionButton(settings,"WoWSnap aktualisieren",278,99,188,34,true);
+        update=ActionButton(settings,"WoWSnap aktualisieren",0,200,310,42,true);
         update.Click+=async delegate {
             string value=repo.Text.Trim();
             if(!Regex.IsMatch(value,@"\A[A-Za-z0-9-]+/[A-Za-z0-9_.-]+\z")){
@@ -122,13 +131,13 @@ sealed class Dashboard : Form {
                 if(!IsDisposed){update.Enabled=true;changeRelay.Enabled=true;address.Enabled=true;}
             }
         };
-        result.SetBounds(0,149,466,66);
+        result.SetBounds(0,256,310,77);
         result.ForeColor=Muted;
         settings.Controls.Add(result);
 
-        var hide=ActionButton(this,"Im Hintergrund",24,350,158,34,false);
+        var hide=ActionButton(this,"Im Hintergrund",32,548,150,36,false);
         hide.Click+=delegate{Hide();};
-        var exit=ActionButton(this,"Beenden",372,350,118,34,false);
+        var exit=ActionButton(this,"Beenden",192,548,150,36,false);
         exit.Click+=delegate{quit();};
         FormClosing+=delegate(object sender,FormClosingEventArgs e){
             if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}
@@ -205,7 +214,61 @@ sealed class Dashboard : Form {
         return button;
     }
 
-    public void Relay(string message){connection.Text=message;}
+    public void Relay(string message,int? unread=null){
+        connection.Text=message;
+        count.Text=unread.HasValue?unread.Value.ToString():"–";
+        count.AccessibleName=unread.HasValue?unread.Value+" neue Snaps":"Anzahl neuer Snaps unbekannt";
+    }
+
+    protected override void WndProc(ref Message message){
+        base.WndProc(ref message);
+        if(message.Msg==0x84 && message.Result==(IntPtr)1){
+            Point cursor=PointToClient(Cursor.Position);
+            if(cursor.Y<65 || cursor.Y>ClientSize.Height-38)message.Result=(IntPtr)2;
+        }
+    }
+
+    protected override void OnSizeChanged(EventArgs e){
+        base.OnSizeChanged(e);
+        if(ClientSize.Width<2 || ClientSize.Height<2)return;
+        using(var silhouette=RoundedRectangle(ClientRectangle,42)){
+            var previous=Region;
+            Region=new Region(silhouette);
+            if(previous!=null)previous.Dispose();
+        }
+    }
+
+    protected override void OnPaintBackground(PaintEventArgs e){
+        e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
+        e.Graphics.Clear(Shell);
+        var glass=Rectangle.Inflate(ClientRectangle,-8,-8);
+        using(var path=RoundedRectangle(glass,34))
+        using(var brush=new SolidBrush(Canvas))e.Graphics.FillPath(brush,path);
+
+        int center=ClientSize.Width/2;
+        using(var speaker=RoundedRectangle(new Rectangle(center-23,31,46,6),3))
+        using(var brush=new SolidBrush(Surface))e.Graphics.FillPath(brush,speaker);
+        using(var brush=new SolidBrush(Shell))e.Graphics.FillEllipse(brush,center+35,30,8,8);
+
+        // An original pear-shaped handset mark in the lower bezel.
+        int chin=ClientSize.Height-30;
+        using(var brush=new SolidBrush(Shell)){
+            e.Graphics.FillEllipse(brush,center-7,chin-2,14,10);
+            e.Graphics.FillEllipse(brush,center-4,chin-7,8,10);
+            e.Graphics.FillEllipse(brush,center+1,chin-11,6,3);
+        }
+    }
+
+    static GraphicsPath RoundedRectangle(Rectangle box,int radius){
+        var path=new GraphicsPath();
+        int diameter=Math.Min(radius*2,Math.Min(box.Width,box.Height));
+        path.AddArc(box.Left,box.Top,diameter,diameter,180,90);
+        path.AddArc(box.Right-diameter,box.Top,diameter,diameter,270,90);
+        path.AddArc(box.Right-diameter,box.Bottom-diameter,diameter,diameter,0,90);
+        path.AddArc(box.Left,box.Bottom-diameter,diameter,diameter,90,90);
+        path.CloseFigure();
+        return path;
+    }
     public void Open(){Show();WindowState=FormWindowState.Normal;Activate();}
 
     string RunUpdate(string repository){

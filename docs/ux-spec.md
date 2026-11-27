@@ -2,7 +2,7 @@
 
 ## Gestaltung
 
-Der Snap ist das einzige großformatige Bild. Das Addon behält den vertrauten WoW-Rahmen. Darin sitzt ein ruhiger, kompakter Eingang mit einer gezielten Akzentfarbe. Desktop und Addon teilen Bezeichnungen, Zustände und Prioritäten. Die Windows-App nutzt Segoe UI mit 10–11 pt für Text und 16–18 pt für Ansichtstitel. Das Addon nutzt seine vorhandenen WoW-Schriftobjekte für Titel, Text und Bedienelemente. Es bleiben sechs Farbtöne:
+Der Snap ist das einzige großformatige Bild. Das Addon behält den vertrauten WoW-Rahmen. Darin sitzt ein ruhiger, kompakter Eingang mit einer gezielten Akzentfarbe. Desktop und Addon teilen Bezeichnungen, Zustände und Prioritäten. Die Windows-App nutzt Segoe UI. Das Addon nutzt seine vorhandenen WoW-Schriftobjekte für Titel, Text und Bedienelemente. Die folgende Palette beschreibt den Entwurf für den Ingame-Eingang.
 
 | Rolle | Farbe |
 | --- | --- |
@@ -68,6 +68,8 @@ Alle Meldungen befinden sich dort, wo die betroffene Aktion erscheint. Begriffe 
 
 ## Windows-App
 
+Die Desktop-App sieht aus wie ein eigenes kleines Pearphone. Ein pastellgrüner Rahmen (`#ADE4D4`) umgibt den schwarzen Bildschirm (`#101312`). Gelb (`#FFE36A`) hebt ausgewählte Ansichten, den Eingangszähler und die Hauptaktion hervor. Die Ober- und Unterkante des Geräts sind Griffbereiche zum Verschieben des Fensters. Der Installer übernimmt dieselben Farben.
+
 ```text
 ┌ WoWSnap ─────────────────── × ┐    ┌ WoWSnap installieren ────── × ┐
 │ Eingang       Einstellungen   │    │ Persönliche Einladung       │
@@ -98,4 +100,4 @@ Alle Meldungen befinden sich dort, wo die betroffene Aktion erscheint. Begriffe 
 | Visuelle QA | Screenshots der gleichen bereiten, leeren, fehlerhaften und gefüllten Zustände vergleichen. Texte, Fokus, Ausschnitt der Bildfläche und Ausrichtung vor Freigabe prüfen. |
 | Gemeinsamer Spieltest | Je zwei Durchläufe pro Richtung. Klickzahl, Zögern, sichtbaren Positionsnachlauf und Zeitpunkt der Uploadbestätigung notieren. Dieser Test bleibt bis zur Wiederaufnahme der Spielfreigabe offen. |
 
-Die Spezifikation ist die Grundlage für einen nativen Prototyp. Eine echte Ingame-Liste, bestätigter Versandstatus und Nachrichten zu Abruffehlern gehören zur technischen Prüfung in AP 3. Die vorläufige Farbwahl setzt auf die im Client vorhandene dunkle Pflaumenpalette.
+Die Spezifikation ist die Grundlage für einen nativen Prototyp. Eine echte Ingame-Liste, bestätigter Versandstatus und Nachrichten zu Abruffehlern gehören zur technischen Prüfung in AP 3.
